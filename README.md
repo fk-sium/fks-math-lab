@@ -2,31 +2,35 @@
 
 **Explore. Calculate. Understand.**
 
-A university mathematics workspace with a JavaScript interface and a planned in-browser Python/SymPy symbolic engine. Hosted on GitHub Pages.
+A university mathematics workspace hosted on GitHub Pages. The app uses JavaScript for its interface and numerical tools, with Python + SymPy running locally in the browser through Pyodide for symbolic mathematics.
 
-## Current build
+## Current features
 - Responsive, dark-first dashboard
 - Scientific calculator powered by math.js
-- Function graph visualizer powered by Plotly
+- Interactive function graphing powered by Plotly
 - Descriptive statistics: count, sum, mean, median and population standard deviation
 - Square-matrix determinant and trace
-- Initial navigation for equations and calculus
+- Symbolic equation solving using SymPy
+- Symbolic differentiation, integration and limits using SymPy
 
-## Roadmap
-1. Pyodide + SymPy symbolic engine
-2. Equation solving and polynomial roots
-3. Differentiation, integration and limits
-4. Matrix operations and linear algebra
-5. Probability, distributions and regression
-6. Step-by-step explanations and learning examples
-7. Saved work and practice tools
+## Technology
+- HTML, CSS and JavaScript
+- math.js for numerical expression evaluation
+- Plotly.js for interactive graphs
+- Pyodide + SymPy for in-browser symbolic mathematics
+
+The Python engine is downloaded on first use of the equation solver or calculus tools. Its first startup can take a little while. Computation then runs in the browser; no application backend or API key is required.
 
 ## Deploy
 1. Open repository Settings → Pages.
 2. Select **GitHub Actions** as the build and deployment source.
-3. Pushes to main deploy automatically using the workflow in .github/workflows/deploy.yml.
+3. Commits to `main` deploy automatically using `.github/workflows/deploy.yml`.
 
-## Technology
-HTML, CSS, JavaScript, math.js and Plotly.js. Pyodide + SymPy are planned for symbolic mathematics.
+## Next roadmap
+1. Step-by-step derivation explanations
+2. More matrix operations: inverse, multiplication, eigenvalues and row reduction
+3. Probability distributions and regression
+4. Differential equations
+5. Saved work, practice and learning progress
 
 © 2026 FK's Math Lab
