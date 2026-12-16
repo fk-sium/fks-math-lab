@@ -2,7 +2,7 @@
 
 **Explore. Calculate. Understand.**
 
-A university mathematics workspace hosted on GitHub Pages. The app uses JavaScript for its interface and numerical tools, with Python + SymPy running locally in the browser through Pyodide for symbolic mathematics.
+A university mathematics workspace hosted on GitHub Pages. JavaScript powers the interface and numerical tools; Python + SymPy runs in the browser through Pyodide for symbolic mathematics.
 
 ## Current features
 - Responsive, dark-first dashboard
@@ -10,16 +10,16 @@ A university mathematics workspace hosted on GitHub Pages. The app uses JavaScri
 - Interactive function graphing powered by Plotly
 - Descriptive statistics: count, sum, mean, median and population standard deviation
 - Square-matrix determinant and trace
-- Symbolic equation solving using SymPy
-- Symbolic differentiation, integration and limits using SymPy
+- Symbolic polynomial equation solving
+- Symbolic differentiation, integration and limits
+- Guided working for supported symbolic operations, including polynomial term-by-term power-rule steps
 
 ## Technology
-- HTML, CSS and JavaScript
-- math.js for numerical expression evaluation
-- Plotly.js for interactive graphs
-- Pyodide + SymPy for in-browser symbolic mathematics
+HTML, CSS, JavaScript, math.js, Plotly.js, Pyodide and SymPy.
 
-The Python engine is downloaded on first use of the equation solver or calculus tools. Its first startup can take a little while. Computation then runs in the browser; no application backend or API key is required.
+The Python engine downloads on first use of the equation solver or calculus tools. Its first startup may take a little while. Computation runs locally in the browser; no application backend or API key is required.
+
+**Learning note:** Explanations are rule-based guidance for supported cases. They are not a full proof or a complete derivation for every possible expression.
 
 ## Deploy
 1. Open repository Settings → Pages.
@@ -27,7 +27,7 @@ The Python engine is downloaded on first use of the equation solver or calculus 
 3. Commits to `main` deploy automatically using `.github/workflows/deploy.yml`.
 
 ## Next roadmap
-1. Step-by-step derivation explanations
+1. Broader step-by-step methods for product, quotient and chain rules
 2. More matrix operations: inverse, multiplication, eigenvalues and row reduction
 3. Probability distributions and regression
 4. Differential equations
