@@ -17,10 +17,12 @@ try{
  lastModule="calculator";lastResult="";
  const input=readMath("calc-input");
  if(!input) throw Error("Enter a mathematical expression first.");
- const value=math.evaluate(input);
+ // readMath normalizes powers for SymPy; math.js uses ^, not Python's **.
+ const calculatorExpression=input.replace(/\*\*/g,"^");
+ const value=math.evaluate(calculatorExpression);
  if(typeof value==="number"&&!Number.isFinite(value)) throw Error("The expression does not have a finite real value.");
  const formatted=math.format(value,{precision:12});
- $("calc-result").innerHTML=formatExpression(input)+" = "+formatExpression(formatted);
+ $("calc-result").innerHTML=formatExpression(calculatorExpression)+" = "+formatExpression(formatted);
  if(window.MathJax?.typesetPromise)window.MathJax.typesetPromise([$("calc-result")]).catch(()=>{});
  $("calc-message").textContent="Calculated successfully.";
  lastResult=input+" = "+formatted;
