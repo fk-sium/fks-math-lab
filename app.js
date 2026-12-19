@@ -26,7 +26,7 @@ try{
  $("calc-result").innerHTML=formatExpression(calculatorExpression)+" = "+formatExpression(formatted);
  if(window.MathJax?.typesetPromise)window.MathJax.typesetPromise([$("calc-result")]).catch(()=>{});
  $("calc-message").textContent="Calculated successfully.";
- lastResult=input+" = "+formatted;
+ lastResult=input+" = "+formatted;addPdfExport($("calc-result").parentElement);
 }catch(e){$("calc-result").textContent="Error";$("calc-message").textContent=e.message||"Check your expression and try again."}
 }
 const calcHTML='<div class="calculator-layout"><div class="calc-main"><label class="field-label" for="calc-input">Expression</label><math-field id="calc-input" class="expression math-entry" aria-label="Mathematical expression" virtual-keyboard-mode="onfocus">\\frac{25\\times4}{2}+\\sqrt{81}</math-field><div class="keypad" id="keypad">'+["7","8","9","/","sqrt(","4","5","6","*","^","1","2","3","-","pi","0",".","(",")","+"].map((v,i)=>'<button data-insert="'+v+'" class="'+([3,8,13,19].includes(i)?"operator":[4,9,14].includes(i)?"muted":"")+'">'+({"sqrt(":"√","/":"÷","*":"×","-":"−","^":"xʸ","pi":"π"}[v]||v)+'</button>').join("")+'</div><div class="calc-actions"><button id="clear-btn" class="secondary">Clear</button><button id="solve-btn" class="primary">Calculate →</button></div></div><div class="result-panel"><div class="result-label">RESULT</div><div id="calc-result" class="result-value">—</div><div id="calc-message" class="result-hint">Enter an expression to get started.</div></div></div>';
