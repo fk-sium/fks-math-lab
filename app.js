@@ -51,10 +51,11 @@ if(t==="solver"){
  p.runPython("poly=sp.expand(sp.sympify(lhs)-sp.sympify(rhs)); eq=sp.Eq(poly,0)");
  let roots=JSON.parse(p.runPython("import json; sol=sp.solve(eq,x); degree=0\ntry: degree=sp.Poly(poly,x).degree()\nexcept sp.PolynomialError: pass\nsol=[sp.N(v,8) for v in sp.nroots(poly,maxsteps=200)] if degree>=3 else sol; json.dumps([sp.sstr(sp.simplify(v)) for v in sol])"));
  answer=roots.length?roots.map(v=>"x = "+v).join(", "):"No roots found by the symbolic solver.";
+ if(roots.length){let rootLatex=JSON.parse(p.runPython("import json; sol=sp.solve(eq,x); degree=0\ntry: degree=sp.Poly(poly,x).degree()\nexcept sp.PolynomialError: pass\nsol=[sp.N(v,8) for v in sp.nroots(poly,maxsteps=200)] if degree>=3 else sol; json.dumps([sp.latex(sp.Eq(x,v)) for v in sol])"));answerLatex=rootLatex.join(",\\quad ");}
  let expanded=String(p.runPython("sp.sstr(poly)")),factored=String(p.runPython("sp.sstr(sp.factor(poly))"));
  items=[{title:"Write the equation",math:lhs+" = "+rhs,note:"We solve for x."},{title:"Move all terms to one side",math:expanded+" = 0",note:"Subtract the right-hand side from both sides."},{title:"Factor or simplify",math:factored+" = 0",note:"Factoring can reveal roots directly; the symbolic solver also handles equations that do not factor neatly."}];
  roots.forEach((v,i)=>items.push({title:"Find solution "+(i+1),math:"x = "+v,note:"This value makes the equation true."}));
- let checks=JSON.parse(p.runPython("import json; sol=sp.solve(eq,x); degree=sp.Poly(poly,x).degree() if poly!=0 and sp.Poly(poly,x).is_univariate else 0; sol=[sp.N(v,8) for v in sp.nroots(poly,maxsteps=200)] if degree>=3 else sol; json.dumps([sp.sstr(sp.N(poly.subs(x,r),5)) for r in sol])"));
+ let checks=JSON.parse(p.runPython("import json; sol=sp.solve(eq,x); degree=0\ntry: degree=sp.Poly(poly,x).degree()\nexcept sp.PolynomialError: pass\nsol=[sp.N(v,8) for v in sp.nroots(poly,maxsteps=200)] if degree>=3 else sol; json.dumps([sp.sstr(sp.N(poly.subs(x,r),5)) for r in sol])"));
  items.push({title:"Verify each solution",math:roots.length?roots.map((v,i)=>"x = "+v+" → left side − right side = "+checks[i]).join("; "):"No roots returned.",note:"A valid root makes the difference between the two sides equal to zero."});
 }
 else if(t==="ode"){
