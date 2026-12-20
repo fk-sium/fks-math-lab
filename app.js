@@ -49,7 +49,7 @@ if(t==="solver"){
  if(!lhs||!rhs)throw Error("Enter both sides of the equation.");
  p.globals.set("lhs",safe(lhs));p.globals.set("rhs",safe(rhs));
  p.runPython("poly=sp.expand(sp.sympify(lhs)-sp.sympify(rhs)); eq=sp.Eq(poly,0)");
- let roots=JSON.parse(p.runPython("import json; sol=sp.solve(eq,x); degree=sp.Poly(poly,x).degree() if poly!=0 and sp.Poly(poly,x).is_univariate else 0; sol=[sp.N(v,8) for v in sp.nroots(poly,maxsteps=200)] if degree>=3 else sol; json.dumps([sp.sstr(sp.simplify(v)) for v in sol])"));
+ let roots=JSON.parse(p.runPython("import json; sol=sp.solve(eq,x); degree=0\ntry: degree=sp.Poly(poly,x).degree()\nexcept sp.PolynomialError: pass\nsol=[sp.N(v,8) for v in sp.nroots(poly,maxsteps=200)] if degree>=3 else sol; json.dumps([sp.sstr(sp.simplify(v)) for v in sol])"));
  answer=roots.length?roots.map(v=>"x = "+v).join(", "):"No roots found by the symbolic solver.";
  let expanded=String(p.runPython("sp.sstr(poly)")),factored=String(p.runPython("sp.sstr(sp.factor(poly))"));
  items=[{title:"Write the equation",math:lhs+" = "+rhs,note:"We solve for x."},{title:"Move all terms to one side",math:expanded+" = 0",note:"Subtract the right-hand side from both sides."},{title:"Factor or simplify",math:factored+" = 0",note:"Factoring can reveal roots directly; the symbolic solver also handles equations that do not factor neatly."}];
