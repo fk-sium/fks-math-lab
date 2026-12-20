@@ -62,7 +62,7 @@ else if(op==="differentiate"){answer=String(p.runPython("sp.diff(f,x)"));items=[
  const explanation=explanations[rule]||explanations.general;
  items.push({title:explanation[0],math:explanation[1],note:explanation[2]});
  items.push({title:"Differentiate and simplify",math:"f′(x) = "+answer,note:"The derivative is simplified using exact symbolic algebra."})
-}items.push({title:"Final derivative",math:"f′(x) = "+answer})}
+}/* The final derivative is already displayed in the answer panel. */}
 else{let point=String(p.runPython("sp.sympify(point)")),at=String(p.runPython("sp.simplify(f.subs(x,sp.sympify(point)))")),lim=String(p.runPython("sp.limit(f,x,sp.sympify(point))"));answer=lim;items=[{title:"Write the limit",math:"lim (x → "+point+") ["+original+"]"},{title:"Try direct substitution",math:"f("+point+") = "+at},{title:"Evaluate the limiting behaviour",math:"lim (x → "+point+") ["+original+"] = "+lim,note:"Use limit laws or algebraic simplification when direct substitution is indeterminate."},{title:"State the answer",math:"The limit is "+lim}]}}
 if(!answerLatex)answerLatex=latexForLine(answer,p);for(const item of items)item.latex=latexForLine(item.math,p);steps(answer,items)}catch(e){out("Could not complete the worked solution. Check the mathematical notation.\\n"+e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t==="solver"?"Solve equation →":t==="ode"?"Solve ODE →":"Calculate →"}}}
 function plot(){try{
