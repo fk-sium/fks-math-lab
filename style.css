@@ -144,3 +144,8 @@ body[data-theme="light"] .graph-box{border:1px solid #dce2ec}
 .saved-item p{max-height:180px;overflow:auto}
 body[data-theme="light"] .saved-count{color:#65738a}
 @media(max-width:560px){.saved-item-head{align-items:flex-start}.saved-item-actions{width:100%}.guided-controls button{flex:1}}
+
+.graph-controls{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.graph-controls label{display:flex;flex:1;min-width:125px;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;font-weight:650}
+.graph-controls .tool-input{min-width:0;width:100%}
+body[data-theme="light"] .graph-controls label{color:#526078}
