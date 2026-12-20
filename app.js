@@ -3,7 +3,8 @@ const names={calculator:"Scientific calculator",solver:"Equation solver",calculu
 let pyPromise=null,lastResult="",lastModule="calculator",score=0,attempts=0,currentQuestion=null,answerLatex="";
 function erf(value){const sign=value<0?-1:1,x=Math.abs(value),t=1/(1+0.3275911*x),y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x);return sign*y}
 async function getPy(){if(pyPromise)return pyPromise;pyPromise=(async()=>{if(!window.loadPyodide)await new Promise((ok,no)=>{let s=document.createElement("script");s.src="https://cdn.jsdelivr.net/pyodide/v0.27.7/full/pyodide.js";s.onload=ok;s.onerror=no;document.head.append(s)});let p=await loadPyodide({indexURL:"https://cdn.jsdelivr.net/pyodide/v0.27.7/full/"});await p.loadPackage("sympy");p.runPython("import sympy as sp\nx=sp.symbols('x')\ny=sp.Function('y')");return p})().catch(e=>{pyPromise=null;throw e});return pyPromise}
-function readMath(id){const el=$(id);if(!el)return "";if(typeof el.getValue==="function"){let value=el.getValue("ascii-math");return value.replace(/\s+/g," ").replace(/([0-9A-Za-z)])\s+([A-Za-z(])/g,"$1*$2").replace(/(\d)([A-Za-z])/g,"$1*$2").replace(/\^/g,"**").trim()}return el.value.trim()}
+function normalizeMathInput(value){return String(value||"").trim().replace(/[−–]/g,"-").replace(/[×·]/g,"*").replace(/÷/g,"/").replace(/π/g,"pi").replace(/√\s*\(/g,"sqrt(").replace(/\\left|\\right/g,"").replace(/\\cdot|\\times/g,"*").replace(/\\div/g,"/").replace(/\\pi/g,"pi").replace(/\\(sin|cos|tan|log|ln|sqrt|exp|abs)\b/g,"$1").replace(/\s+/g," ").replace(/([0-9A-Za-z)])\s+([A-Za-z(])/g,"$1*$2").replace(/(\d)([A-Za-z])/g,"$1*$2").replace(/\^/g,"**").trim()}
+function readMath(id){const el=$(id);if(!el)return "";const value=typeof el.getValue==="function"?el.getValue("ascii-math"):el.value;return normalizeMathInput(value)}
 function safe(s){if(!/^[0-9a-zA-Z_+\-*/().,^ =,]+$/.test(s)||s.includes("__"))throw Error("Use standard mathematical notation only.");return s.replace(/(\d)([A-Za-z])/g,"$1*$2").replace(/\^/g,"**")}
 function formatExpression(source){let value=String(source||"").trim();if(!value)return "";try{value=value.replace(/\*\*/g,"^");return "\\("+math.parse(value).toTex({parenthesis:"keep"})+"\\)"}catch(e){return value}}
 function formatMathSide(source){let value=String(source||"").trim();if(!value)return "";value=value.replace(/d\/dx\s*\[([^\]]+)\]/g,"\\frac{d}{dx}\\left[$1\\right]").replace(/d\/dx\s*\(([^)]+)\)/g,"\\frac{d}{dx}\\left($1\\right)").replace(/d([A-Za-z])\/dx/g,"\\frac{d$1}{dx}");if(value.includes("\\frac{"))return value;return formatExpression(value).replace(/^\\\(|\\\)$/g,"")}
@@ -65,23 +66,70 @@ else if(op==="differentiate"){answer=String(p.runPython("sp.diff(f,x)"));items=[
 }/* The final derivative is already displayed in the answer panel. */}
 else{let point=String(p.runPython("sp.sympify(point)")),at=String(p.runPython("sp.simplify(f.subs(x,sp.sympify(point)))")),lim=String(p.runPython("sp.limit(f,x,sp.sympify(point))"));answer=lim;items=[{title:"Write the limit",math:"lim (x → "+point+") ["+original+"]"},{title:"Try direct substitution",math:"f("+point+") = "+at},{title:"Evaluate the limiting behaviour",math:"lim (x → "+point+") ["+original+"] = "+lim,note:"Use limit laws or algebraic simplification when direct substitution is indeterminate."},{title:"State the answer",math:"The limit is "+lim}]}}
 if(!answerLatex)answerLatex=latexForLine(answer,p);for(const item of items)item.latex=latexForLine(item.math,p);steps(answer,items)}catch(e){out("Could not complete the worked solution. Check the mathematical notation.\\n"+e.message)}finally{if(btn){btn.disabled=false;btn.textContent=t==="solver"?"Solve equation →":t==="ode"?"Solve ODE →":"Calculate →"}}}
-function plot(){try{
- let ex=readMath("tool-expression").replace(/\*\*/g,"^").replace(/\\(sin|cos|tan|log|ln|sqrt|exp|abs)\b/g,"$1").replace(/\\pi/g,"pi").replace(/\\cdot|\\times/g,"*").replace(/\\div/g,"/");
- const min=Number($("graph-min")?.value??-10),max=Number($("graph-max")?.value??10),step=Number($("graph-step")?.value??0.05);
+async function plot(){const output=$("tool-output"),graph=$("graph-output");try{
+ const ex=normalizeMathInput(readMath("tool-expression")).replace(/\*\*/g,"^");
+ if(!ex)throw Error("Enter a function to graph, such as sin(x) or x^2.");
+ if(!window.math||typeof math.evaluate!=="function")throw Error("The mathematics library has not loaded. Refresh the page and try again.");
+ if(!window.Plotly||typeof Plotly.newPlot!=="function")throw Error("The graphing library has not loaded. Check your internet connection, refresh, and try again.");
+ const min=Number($("graph-min")?.value),max=Number($("graph-max")?.value),step=Number($("graph-step")?.value);
  if(!Number.isFinite(min)||!Number.isFinite(max)||min>=max)throw Error("Set a valid x-range: the minimum must be smaller than the maximum.");
  if(!Number.isFinite(step)||step<=0||step>(max-min)/10)throw Error("Choose a positive step size that gives at least 10 plotted points.");
- const count=Math.min(5000,Math.ceil((max-min)/step)+1),x=[],y=[];let valid=0;
- for(let i=0;i<count;i++){const n=min+i*step;x.push(Number(n.toFixed(6)));try{const v=math.evaluate(ex,{x:n});if(typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<1e8){y.push(v);valid++}else y.push(null)}catch{y.push(null)}}
- if(!valid)throw Error("Could not evaluate this function in the selected range. Try sin(x), x^2 or sqrt(x).");
- $("graph-output").hidden=false;
- Plotly.newPlot("graph-output",[{x,y,type:"scatter",mode:"lines",connectgaps:false,line:{color:"#8293ff",width:3},name:"f(x)"}],{margin:{l:55,r:20,t:20,b:45},paper_bgcolor:"#fff",plot_bgcolor:"#fff",xaxis:{title:"x",zeroline:true,gridcolor:"#e7eaf0",range:[min,max]},yaxis:{title:"y",zeroline:true,gridcolor:"#e7eaf0"},autosize:true,hovermode:"x unified"},{responsive:true,displaylogo:false,scrollZoom:true});
- renderOutput("f(x) = "+ex+"\\nX-range: "+min+" to "+max+"\\nSampling interval: "+step,"INTERACTIVE GRAPH");
- }catch(e){out(e.message)}}
+ const count=Math.ceil((max-min)/step)+1;
+ if(count>5000)throw Error("This range and step create too many points. Increase the step size or narrow the range.");
+ const xs=[],ys=[];let valid=0;
+ for(let i=0;i<count;i++){const n=min+i*step;xs.push(Number(n.toFixed(8)));try{const v=math.evaluate(ex,{x:n});if(typeof v==="number"&&Number.isFinite(v)&&Math.abs(v)<1e8){ys.push(v);valid++}else if(v&&typeof v.re==="number"&&Math.abs(v.im)<1e-12&&Number.isFinite(v.re)){ys.push(v.re);valid++}else ys.push(null)}catch{ys.push(null)}}
+ if(!valid)throw Error("No real, finite values were found in this range. Check the function and its domain.");
+ graph.hidden=false;
+ await Plotly.newPlot(graph,[{x:xs,y:ys,type:"scatter",mode:"lines",connectgaps:false,line:{color:"#8293ff",width:3},name:"f(x)"}],{margin:{l:55,r:20,t:20,b:45},paper_bgcolor:"#fff",plot_bgcolor:"#fff",xaxis:{title:"x",zeroline:true,gridcolor:"#e7eaf0",range:[min,max]},yaxis:{title:"y",zeroline:true,gridcolor:"#e7eaf0"},autosize:true,hovermode:"x unified"},{responsive:true,displaylogo:false,scrollZoom:true});
+ renderOutput("f(x) = "+ex+"\nX-range: "+min+" to "+max+"\nSampling interval: "+step,"INTERACTIVE GRAPH");
+ }catch(e){if(graph)graph.hidden=true;out("Graph error: "+(e?.message||String(e)))}}
+
 function reduceMatrix(input){let a=input.map(row=>row.slice()),rows=a.length,cols=a[0].length,p=0;for(let c=0;c<cols&&p<rows;c++){let best=p;for(let i=p+1;i<rows;i++)if(Math.abs(a[i][c])>Math.abs(a[best][c]))best=i;if(Math.abs(a[best][c])<1e-10)continue;[a[p],a[best]]=[a[best],a[p]];let pivot=a[p][c];a[p]=a[p].map(v=>v/pivot);for(let i=0;i<rows;i++)if(i!==p){let f=a[i][c];a[i]=a[i].map((v,j)=>v-f*a[p][j]);}p++;}return a.map(row=>row.map(v=>Math.abs(v)<1e-10?0:v))}
 function buildMatrixGrid(target,rows,cols){const host=$(target);host.replaceChildren();const table=document.createElement("table");table.className="matrix-entry-table";for(let r=0;r<rows;r++){const tr=document.createElement("tr");for(let c=0;c<cols;c++){const td=document.createElement("td"),input=document.createElement("input");input.type="number";input.step="any";input.inputMode="decimal";input.className="matrix-cell";input.setAttribute("aria-label",`Row ${r+1}, column ${c+1}`);input.placeholder="0";td.append(input);tr.append(td)}table.append(tr)}host.append(table)}
 function readMatrixGrid(target,label){const host=$(target),rows=[...host.querySelectorAll("tr")].map(tr=>[...tr.querySelectorAll("input")].map(input=>input.value.trim()===""?NaN:Number(input.value)));if(!rows.length||!rows[0].length||rows.some(row=>row.some(v=>!Number.isFinite(v))))throw Error("Fill every cell in "+label+" with a valid number.");return rows}
 function matrixMarkup(value){const rows=Array.isArray(value[0])?value:[value.map(v=>[v])],wrap=document.createElement("div"),table=document.createElement("table"),left=document.createElement("span"),right=document.createElement("span");wrap.className="matrix-result-wrap";table.className="matrix-result-table";rows.forEach(row=>{const tr=document.createElement("tr");row.forEach(v=>{const td=document.createElement("td");td.textContent=math.format(v,{precision:8});tr.append(td)});table.append(tr)});left.className="matrix-bracket left";right.className="matrix-bracket right";wrap.append(left,table,right);return wrap}
-function matrix(){try{let a=readMatrixGrid("matrix-a-grid","matrix A"),op=$("matrix-operation").value,r;if(["det","inv","trace","eigs"].includes(op)&&a.length!==a[0].length)throw Error("This operation needs a square matrix.");if(op==="det")r=math.det(a);else if(op==="inv")r=math.inv(a);else if(op==="transpose")r=math.transpose(a);else if(op==="trace")r=math.trace(a);else if(op==="eigs")r=math.eigs(a).values;else if(op==="rank"||op==="rref"){let rr=reduceMatrix(a);r=op==="rref"?rr:rr.filter(row=>row.some(v=>Math.abs(v)>1e-10)).length}else{let b=readMatrixGrid("matrix-b-grid","matrix B");if(op==="multiply"){if(a[0].length!==b.length)throw Error("For multiplication, columns of A must equal rows of B.")}else if(a.length!==b.length||a[0].length!==b[0].length)throw Error("For addition/subtraction, matrices A and B must have the same dimensions.");r=op==="add"?math.add(a,b):op==="subtract"?math.subtract(a,b):math.multiply(a,b)}const output=$("tool-output");output.hidden=false;output.replaceChildren();const card=document.createElement("div"),label=document.createElement("div");card.className="friendly-result";label.className="friendly-result-label";label.textContent="MATRIX RESULT";card.append(label);if(Array.isArray(r)&&Array.isArray(r[0]))card.append(matrixMarkup(r));else{const val=document.createElement("div");val.className="friendly-result-line";val.textContent=math.format(r,{precision:10});card.append(val)}output.append(card);addPdfExport(output);lastResult=JSON.stringify(r)}catch(e){out(e.message)}}
+function matrix(){try{
+ const a=readMatrixGrid("matrix-a-grid","matrix A"),op=$("matrix-operation").value;
+ let b=null,r,items=[],answerText="";
+ const fmt=m=>Array.isArray(m[0])?m.map(row=>"[ "+row.map(v=>math.format(v,{precision:8})).join(", ")+" ]").join("\n"):math.format(m,{precision:10});
+ const square=a.length===a[0].length;
+ if(["det","inv","trace","eigs"].includes(op)&&!square)throw Error("This operation needs a square matrix.");
+ if(op==="det"){
+  r=math.det(a);
+  items=[{title:"Identify the matrix",math:"A = "+fmt(a),note:"The determinant is defined for square matrices."}];
+  if(a.length===2)items.push({title:"Apply the 2 × 2 determinant formula",math:"det(A) = ad − bc = ("+a[0][0]+")("+a[1][1]+") − ("+a[0][1]+")("+a[1][0]+")",note:"Multiply the main diagonal, then subtract the product of the other diagonal."});
+  else items.push({title:"Evaluate the determinant",math:"det(A) = "+math.format(r,{precision:10}),note:"The determinant is evaluated using row reduction / cofactor-equivalent matrix arithmetic."});
+  items.push({title:"State the determinant",math:"det(A) = "+math.format(r,{precision:10}),note:Math.abs(r)<1e-10?"A zero determinant means the matrix is singular.":"A nonzero determinant means the matrix is invertible."});
+ }else if(op==="inv"){
+  r=math.inv(a);
+  items=[{title:"Identify the matrix",math:"A = "+fmt(a)},{title:"Check invertibility",math:"det(A) = "+math.format(math.det(a),{precision:10}),note:"An inverse exists only when the determinant is nonzero."}];
+  if(a.length===2)items.push({title:"Apply the inverse formula",math:"A⁻¹ = 1/(ad − bc) · [[d, −b], [−c, a]]",note:"Swap the main diagonal entries, change the signs of the other two entries, then divide by the determinant."});
+  items.push({title:"Calculate the inverse",math:"A⁻¹ = "+fmt(r)},{title:"Verify the result",math:"A · A⁻¹ = I",note:"Multiplying the original matrix by its inverse gives the identity matrix."});
+ }else if(op==="transpose"){
+  r=math.transpose(a);items=[{title:"Identify rows and columns",math:"A = "+fmt(a),note:"A transpose changes every row into a corresponding column."},{title:"Interchange rows and columns",math:"(Aᵀ)ᵢⱼ = Aⱼᵢ"},{title:"Write the transpose",math:"Aᵀ = "+fmt(r)}];
+ }else if(op==="trace"){
+  r=math.trace(a);items=[{title:"Identify the main diagonal",math:"A = "+fmt(a)},{title:"Add the diagonal entries",math:"tr(A) = "+a.map((row,i)=>row[i]).join(" + "),note:"The trace is the sum of the entries from the top-left to bottom-right diagonal."},{title:"Calculate the trace",math:"tr(A) = "+r}];
+ }else if(op==="rank"||op==="rref"){
+  const rr=reduceMatrix(a);r=op==="rref"?rr:rr.filter(row=>row.some(v=>Math.abs(v)>1e-10)).length;
+  items=[{title:"Start with the original matrix",math:"A = "+fmt(a)},{title:"Use elementary row operations",math:"Interchange rows, scale a nonzero pivot row, and eliminate entries above and below each pivot.",note:"These operations preserve the row-equivalence and reveal the pivot positions."},{title:"Obtain reduced row-echelon form",math:"RREF(A) = "+fmt(rr),note:"Each pivot is 1, and every other entry in a pivot column is 0."}];
+  if(op==="rank")items.push({title:"Count the pivots",math:"rank(A) = "+r,note:"The rank equals the number of nonzero rows in reduced row-echelon form."});
+ }else if(op==="eigs"){
+  const eig=math.eigs(a);r=eig.values;
+  items=[{title:"Write the characteristic equation",math:"det(A − λI) = 0",note:"Eigenvalues are the values of λ for which A − λI is singular."},{title:"Solve for the eigenvalues",math:"λ = "+r.map(v=>math.format(v,{precision:8})).join(", ")},{title:"State the result",math:"Eigenvalues: "+r.map(v=>math.format(v,{precision:8})).join(", ")}];
+ }else{
+  b=readMatrixGrid("matrix-b-grid","matrix B");
+  if(op==="multiply"&&a[0].length!==b.length)throw Error("For multiplication, columns of A must equal rows of B.");
+  if(op!=="multiply"&&(a.length!==b.length||a[0].length!==b[0].length))throw Error("For addition/subtraction, matrices A and B must have the same dimensions.");
+  r=op==="add"?math.add(a,b):op==="subtract"?math.subtract(a,b):math.multiply(a,b);
+  items=[{title:"Write the two matrices",math:"A = "+fmt(a)+"\nB = "+fmt(b)}];
+  if(op==="add"||op==="subtract")items.push({title:op==="add"?"Add corresponding entries":"Subtract corresponding entries",math:"Cᵢⱼ = Aᵢⱼ "+(op==="add"?"+":"−")+" Bᵢⱼ",note:"Perform the selected operation on entries in the same row and column."});
+  else items.push({title:"Multiply rows by columns",math:"Cᵢⱼ = Σₖ AᵢₖBₖⱼ",note:"Each result entry is the dot product of one row of A and one column of B."});
+  items.push({title:"Calculate the resulting matrix",math:"C = "+fmt(r)});
+ }
+ answerText=Array.isArray(r)?fmt(r):String(r);
+ steps(answerText,items);lastResult=answerText;
+ }catch(e){out("Matrix error: "+(e?.message||String(e)))}}
+
 function stats(){
 try{
  if($("stats-operation").value==="regression"){
