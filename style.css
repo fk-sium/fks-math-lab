@@ -149,3 +149,11 @@ body[data-theme="light"] .saved-count{color:#65738a}
 .graph-controls label{display:flex;flex:1;min-width:125px;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;font-weight:650}
 .graph-controls .tool-input{min-width:0;width:100%}
 body[data-theme="light"] .graph-controls label{color:#526078}
+
+.practice-filters{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0}
+.practice-filters label{display:flex;flex:1;min-width:150px;flex-direction:column;gap:6px;color:var(--muted);font-size:12px;font-weight:650}
+.practice-filters .tool-input{width:100%;min-width:0}
+.practice-progress{font-size:12px;color:var(--muted);margin:10px 0;padding:9px 12px;border:1px solid var(--line);border-radius:9px}
+#practice-feedback{white-space:pre-line;line-height:1.65;margin-top:12px}
+body[data-theme="light"] .practice-filters label,body[data-theme="light"] .practice-progress{color:#526078}
+@media(max-width:560px){.practice-filters{display:grid;grid-template-columns:1fr}}
